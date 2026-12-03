@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ethereal AQ Admin</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #080809;
+  color: #f5f5f5;
+  font-family: Arial, sans-serif;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.panel {
+  width: 100%;
+  max-width: 460px;
+  background: #111113;
+  border: 1px solid #303034;
+  border-radius: 24px;
+  padding: 28px 22px;
+  text-align: center;
+  box-shadow: 0 20px 60px #0008;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.logo {
+  background: #d98228;
+  border-radius: 16px;
+  width: 54px;
+  height: 54px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+h1 {
+  font-size: 23px;
+  margin: 0;
+}
+.subtitle {
+  color: #92929e;
+  margin-top: 8px;
+}
+.description {
+  color: #92929e;
+  font-size: 15px;
+  line-height: 1.6;
+  margin: 36px 0 18px;
+}
+.connect {
+  width: 100%;
+  padding: 18px;
+  background: #d98228;
+  color: white;
+  border: 0;
+  border-radius: 14px;
+  font-size: 17px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.skip {
+  background: none;
+  border: 0;
+  color: #92929e;
+  font-size: 15px;
+  font-weight: bold;
+  margin-top: 22px;
+  cursor: pointer;
+}
+.languages {
+  margin-bottom: 24px;
+}
+.languages button {
+  background: #1c1c20;
+  color: white;
+  border: 1px solid #333;
+  padding: 7px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+#status {
+  color: #d9a35d;
+  font-size: 14px;
+}
+</style>
+</head>
+
+<body>
+
+<section class="panel">
+
+<div class="languages">
+  <button onclick="language('en')">EN</button>
+  <button onclick="language('pt')">PT-BR</button>
+</div>
+
+<div class="header">
+  <div class="logo">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="white">
+      <path d="M19.7 5.3a18 18 0 0 0-4.4-1.4l-.5 1a16 16 0 0 0-5.6 0l-.5-1a18 18 0 0 0-4.4 1.4C1.5 9.4.7 13.4 1.1 17.3a18 18 0 0 0 5.4 2.8l1.2-2-1.8-.9.4-.3a14 14 0 0 0 11.4 0l.4.3-1.8.9 1.2 2a18 18 0 0 0 5.4-2.8c.5-4.5-.8-8.5-3.2-12zM8.4 14.8c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2zm7.2 0c-1.1 0-2-1-2-2.2s.9-2.2 2-2.2 2 1 2 2.2-.9 2.2-2 2.2z"/>
+    </svg>
+  </div>
+  <div>
+    <h1 id="title">Connect your Discord</h1>
+    <div class="subtitle" id="subtitle">
+      One-time setup
+    </div>
+  </div>
+</div>
+
+<p class="description" id="description">
+Link your Discord once so your name and picture show on the team list. After this you go straight in every time you sign in.
+</p>
+
+<button class="connect" id="connect" onclick="login()">
+Connect Discord
+</button>
+
+<button class="skip" id="skip" onclick="skipLogin()">
+Skip for now
+</button>
+
+<p id="status" role="status"></p>
+
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+const client = supabase.createClient(
+  'https://adrgcwnrgqnmwsaknuff.supabase.co',
+  'sb_publishable_KkpkxALZKerNadMuUzSRQA_dsrtyQXy'
+);
+
+let currentLanguage = 'en';
+
+const translations = {
+  en: {
+    title: 'Connect your Discord',
+    subtitle: 'One-time setup',
+    description: 'Link your Discord once so your name and picture show on the team list. After this you go straight in every time you sign in.',
+    connect: 'Connect Discord',
+    skip: 'Skip for now',
+    denied: 'Authentication is required.',
+    pending: 'Connected. Administrator authorization is pending.'
+  },
+  pt: {
+    title: 'Conecte seu Discord',
+    subtitle: 'Configuração única',
+    description: 'Vincule sua conta do Discord uma única vez para que seu nome e sua foto apareçam na lista da equipe. Depois disso, você entrará diretamente sempre que fizer login.',
+    connect: 'Conectar Discord',
+    skip: 'Pular por enquanto',
+    denied: 'A autenticação é obrigatória.',
+    pending: 'Conectado. Autorização administrativa pendente.'
+  }
+};
+
+function language(lang) {
+  currentLanguage = lang;
+  document.documentElement.lang =
+    lang === 'pt' ? 'pt-BR' : 'en';
+
+  ['title', 'subtitle', 'description', 'connect', 'skip'].forEach(id => {
+    document.getElementById(id).textContent =
+      translations[lang][id];
+  });
+
+  checkSession();
+}
+
+async function login() {
+  const { error } = await client.auth.signInWithOAuth({
+    provider: 'discord',
+    options: {
+      redirectTo: 'https://tana-ethereal.github.io/ethereal-aq-admin/'
+    }
+  });
+
+  if (error) {
+    document.getElementById('status').textContent =
+      error.message;
+  }
+}
+
+function skipLogin() {
+  document.getElementById('status').textContent =
+    translations[currentLanguage].denied;
+}
+
+async function checkSession() {
+  const { data, error } = await client.auth.getUser();
+
+  document.getElementById('status').textContent =
+    !error && data.user
+      ? translations[currentLanguage].pending
+      : '';
+}
+
+checkSession();
+</script>
+
+</body>
+</html>
