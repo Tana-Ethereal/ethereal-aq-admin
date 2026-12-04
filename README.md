@@ -1,2 +1,2 @@
-# ethereal-aq-admin
-Official Ethereal AQ Administration Panel
+# ethereal-aq-support
+Official Ethereal AQ Panel Support Team
